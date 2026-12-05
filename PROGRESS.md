@@ -10,6 +10,9 @@
 - [x] `sensefusion/faults/` (`injector.py`, `health.py`) & `tests/test_faults.py` committed (`a1fa883`)
 
 ## Phase 3: Reconstruction, Conformal Intervals & Abstention
-- [x] `sensefusion/models/reconstructor.py` (Mean, LastValue, KNN baselines + GBR quantile reconstructor + split CQR calibration)
-- [x] `sensefusion/models/abstention.py` (`AbstentionPolicy` calibrated on `cal`)
-- [x] `tests/test_reconstruction.py` (3/3 passing)
+- [x] `sensefusion/models/` (`reconstructor.py`, `abstention.py`) & `tests/test_reconstruction.py` committed (`d1fbb9c`)
+
+## Phase 4: Classifier, Advice, Repair Priority & Recovery
+- [x] `sensefusion/models/classifier.py` (`ModalityMaskedClassifier`)
+- [x] `sensefusion/decision/engine.py` (`advise_action`, `rank_repair_priority`, `RecoveryTracker`, `build_trust_receipt`)
+- [x] `tests/test_decision.py` (4/4 passing)
