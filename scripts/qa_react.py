@@ -31,17 +31,21 @@ def main() -> int:
         page.wait_for_timeout(1200)
         assert page.locator("text=45 Recordings").count() >= 1
 
-        # Test Tutorial & Common Queries
+        # Test Tutorial Spotlight & Common Queries
         page.get_by_role("button", name="Tutorial").click()
-        page.wait_for_timeout(400)
-        assert page.locator("text=INTERACTIVE TUTORIAL").count() >= 1
-        page.get_by_role("button", name="Close").click()
+        page.wait_for_timeout(500)
+        assert page.locator("text=TUTORIAL · STEP 1 OF 5").count() >= 1
+        page.get_by_role("button", name="Next").click()
+        page.wait_for_timeout(450)
+        assert page.locator("text=TUTORIAL · STEP 2 OF 5").count() >= 1
+        page.screenshot(path=str(OUT_DIR / "react_tutorial_spotlight.png"), full_page=True)
+        page.get_by_role("button", name="Close", exact=True).click()
         page.wait_for_timeout(200)
 
         page.get_by_role("button", name="Common Queries (10)").click()
         page.wait_for_timeout(400)
         assert page.locator("text=Q10").count() >= 1
-        page.get_by_role("button", name="Close").click()
+        page.get_by_role("button", name="Close", exact=True).click()
         page.wait_for_timeout(200)
 
         # Toggle Kill Vibration and verify oscilloscope

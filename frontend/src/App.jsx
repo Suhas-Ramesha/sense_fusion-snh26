@@ -36,6 +36,7 @@ import { COMMON_QUERIES } from "./faqData";
 import AnimatedNumber from "./components/AnimatedNumber";
 import PipelineStrip from "./components/PipelineStrip";
 import SpotlightCard from "./components/SpotlightCard";
+import TutorialSpotlight from "./components/TutorialSpotlight";
 
 const FAULT_MODES = ["dropout", "flatline", "noise", "clipping", "drift", "packet_loss"];
 
@@ -420,102 +421,15 @@ export default function App() {
             </div>
           </div>
 
-          {/* Interactive Tutorial Banner */}
-          <AnimatePresence>
-            {tutorialStep !== null && (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="sf-card"
-                style={{
-                  padding: "14px 18px",
-                  marginBottom: 14,
-                  borderLeft: "4px solid #58a6ff",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 16,
-                }}
-              >
-              <div>
-                <div className="mono" style={{ fontSize: 11, color: "#58a6ff", marginBottom: 4 }}>
-                  INTERACTIVE TUTORIAL · STEP {Math.min(tutorialStep, 5)} OF 5
-                </div>
-                {tutorialStep === 1 && (
-                  <div style={{ fontSize: 13 }}>
-                    <strong>Normal Operation:</strong> All {totalMods} sensors are green (<code>OBSERVED</code>) and
-                    Advice says <code>Continue</code>. Click <strong>Next</strong> to learn how outages work.
-                  </div>
-                )}
-                {tutorialStep === 2 && (
-                  <div style={{ fontSize: 13 }}>
-                    <strong>Break a Sensor:</strong> Flip the <strong>Kill Vibration</strong> toggle ON in the Break-it
-                    Control Board on the right (or click <em>Break it for me</em>).
-                  </div>
-                )}
-                {tutorialStep === 3 && (
-                  <div style={{ fontSize: 13 }}>
-                    <strong>Cross-Modal Inference:</strong> Vibration is now amber (<code>INFERRED</code>) with a 90%
-                    conformal band, the oscilloscope shows the corrupted signal, and Repair Priority ranks what to fix.
-                    Click <strong>Next</strong> when ready.
-                  </div>
-                )}
-                {tutorialStep === 4 && (
-                  <div style={{ fontSize: 13 }}>
-                    <strong>Restore the Sensor:</strong> Flip <strong>Kill Vibration</strong> back OFF to simulate
-                    reconnecting the sensor.
-                  </div>
-                )}
-                {tutorialStep === 5 && (
-                  <div style={{ fontSize: 13 }}>
-                    <strong>Self-Healing Probation:</strong> Notice Vibration is in <code>PROBATION</code>, not green
-                    yet! Click <strong>Step +1 s</strong> 3 times so SenseFusion verifies 3 stable seconds before
-                    trusting it again.
-                  </div>
-                )}
-                {tutorialStep === 6 && (
-                  <div style={{ fontSize: 13 }}>
-                    <strong>Tutorial Complete!</strong> Vibration passed 3/3 healthy windows and returned to{" "}
-                    <code>OBSERVED</code>. Try killing 3 sensors at once to test <strong>Abstention</strong>!
-                  </div>
-                )}
-              </div>
-
-              <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-                {tutorialStep === 1 && (
-                  <button className="sf-btn sf-btn-primary" onClick={() => setTutorialStep(2)}>
-                    Next <ChevronRight size={14} />
-                  </button>
-                )}
-                {tutorialStep === 2 && (
-                  <button className="sf-btn sf-btn-primary" onClick={() => handleToggleKill("vibration")}>
-                    Break it for me
-                  </button>
-                )}
-                {tutorialStep === 3 && (
-                  <button className="sf-btn sf-btn-primary" onClick={() => setTutorialStep(4)}>
-                    Next <ChevronRight size={14} />
-                  </button>
-                )}
-                {tutorialStep === 4 && (
-                  <button className="sf-btn sf-btn-primary" onClick={() => handleToggleKill("vibration")}>
-                    Restore for me
-                  </button>
-                )}
-                {tutorialStep === 5 && (
-                  <button className="sf-btn sf-btn-primary" onClick={() => evalStep()}>
-                    <StepForward size={14} /> Step +1 s
-                  </button>
-                )}
-                <button className="sf-btn" onClick={() => setTutorialStep(null)}>
-                  Close
-                </button>
-              </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Interactive Spotlight Tutorial Overlay */}
+          <TutorialSpotlight
+            step={tutorialStep}
+            totalMods={totalMods}
+            onNext={(n) => setTutorialStep(n)}
+            onClose={() => setTutorialStep(null)}
+            onBreakVibration={() => handleToggleKill("vibration")}
+            onStepForward={() => evalStep()}
+          />
 
           {/* Narrated Demo Banner */}
           <AnimatePresence>
@@ -582,7 +496,7 @@ export default function App() {
               {playing ? <Pause size={14} /> : <Play size={14} />}
               {playing ? "Pause stream" : "Stream live"}
             </button>
-            <button className="sf-btn" onClick={() => evalStep()}>
+            <button className="sf-btn" data-tour="step-btn" onClick={() => evalStep()}>
               <StepForward size={14} /> Step +1 s
             </button>
             <button className="sf-btn" onClick={handleReset}>
@@ -613,7 +527,10 @@ export default function App() {
           <div style={{ display: "grid", gridTemplateColumns: "1.85fr 1.15fr", gap: 18, alignItems: "start" }}>
             {/* Left Column */}
             <div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+              <div
+                data-tour="sensor-grid"
+                style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}
+              >
                 {exp.modalities.map((mod) => {
                   const meta = exp.modality_meta[mod];
                   const c = latest?.cards?.[mod];
@@ -712,7 +629,7 @@ export default function App() {
               </div>
 
               {/* Telemetry Replay Chart */}
-              <div className="sf-card" style={{ padding: 16, marginBottom: 14 }}>
+              <div data-tour="telemetry-chart" className="sf-card" style={{ padding: 16, marginBottom: 14 }}>
                 <div
                   style={{
                     display: "flex",
@@ -844,7 +761,7 @@ export default function App() {
 
             {/* Right Column */}
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div className="sf-card" style={{ padding: 16 }}>
+              <div data-tour="kill-board" className="sf-card" style={{ padding: 16 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12, paddingBottom: 8, borderBottom: "1px solid #262c36" }}>
                   Break-it Control Board
                 </div>
