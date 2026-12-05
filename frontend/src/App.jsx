@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
   AlertTriangle,
@@ -32,6 +33,9 @@ import {
   YAxis,
 } from "recharts";
 import { COMMON_QUERIES } from "./faqData";
+import AnimatedNumber from "./components/AnimatedNumber";
+import PipelineStrip from "./components/PipelineStrip";
+import SpotlightCard from "./components/SpotlightCard";
 
 const FAULT_MODES = ["dropout", "flatline", "noise", "clipping", "drift", "packet_loss"];
 
@@ -417,19 +421,24 @@ export default function App() {
           </div>
 
           {/* Interactive Tutorial Banner */}
-          {tutorialStep !== null && (
-            <div
-              className="sf-card"
-              style={{
-                padding: "14px 18px",
-                marginBottom: 14,
-                borderLeft: "4px solid #58a6ff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 16,
-              }}
-            >
+          <AnimatePresence>
+            {tutorialStep !== null && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="sf-card"
+                style={{
+                  padding: "14px 18px",
+                  marginBottom: 14,
+                  borderLeft: "4px solid #58a6ff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 16,
+                }}
+              >
               <div>
                 <div className="mono" style={{ fontSize: 11, color: "#58a6ff", marginBottom: 4 }}>
                   INTERACTIVE TUTORIAL · STEP {Math.min(tutorialStep, 5)} OF 5
@@ -504,36 +513,43 @@ export default function App() {
                   Close
                 </button>
               </div>
-            </div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Narrated Demo Banner */}
-          {demoPhase && (
-            <div
-              className="sf-card"
-              style={{
-                padding: "12px 18px",
-                marginBottom: 14,
-                borderLeft: "4px solid #d29922",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div>
-                <div className="mono" style={{ fontSize: 11, color: "#d29922" }}>
-                  NARRATED LIVE DEMO {demoRunning ? "· PLAYING" : "· COMPLETE"}
+          <AnimatePresence>
+            {demoPhase && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22 }}
+                className="sf-card"
+                style={{
+                  padding: "12px 18px",
+                  marginBottom: 14,
+                  borderLeft: "4px solid #d29922",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div>
+                  <div className="mono" style={{ fontSize: 11, color: "#d29922" }}>
+                    NARRATED LIVE DEMO {demoRunning ? "· PLAYING" : "· COMPLETE"}
+                  </div>
+                  <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{demoPhase.title}</div>
+                  <div style={{ fontSize: 13, color: "#8b949e", marginTop: 2 }}>{demoPhase.desc}</div>
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 600, marginTop: 2 }}>{demoPhase.title}</div>
-                <div style={{ fontSize: 13, color: "#8b949e", marginTop: 2 }}>{demoPhase.desc}</div>
-              </div>
-              {!demoRunning && (
-                <button className="sf-btn" onClick={() => setDemoPhase(null)}>
-                  Dismiss
-                </button>
-              )}
-            </div>
-          )}
+                {!demoRunning && (
+                  <button className="sf-btn" onClick={() => setDemoPhase(null)}>
+                    Dismiss
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Controls Toolbar */}
           <div
@@ -584,6 +600,15 @@ export default function App() {
             )}
           </div>
 
+          {/* Live 5-Stage Pipeline Flow Strip */}
+          <PipelineStrip
+            healthyCount={healthyCount}
+            totalMods={totalMods}
+            abstain={Boolean(latest?.abstain)}
+            adviceAction={adviceAction}
+            activePulse={playing || demoRunning}
+          />
+
           {/* Main 2-Column Workspace */}
           <div style={{ display: "grid", gridTemplateColumns: "1.85fr 1.15fr", gap: 18, alignItems: "start" }}>
             {/* Left Column */}
@@ -613,10 +638,17 @@ export default function App() {
                     ? `${c.state} (${c.fault_reason})`
                     : c?.state || "HEALTHY";
 
+                  const spotTint =
+                    tag === "OBSERVED"
+                      ? "rgba(46, 160, 67, 0.12)"
+                      : tag === "INFERRED"
+                      ? "rgba(210, 153, 34, 0.14)"
+                      : "rgba(248, 81, 73, 0.14)";
+
                   return (
-                    <div
+                    <SpotlightCard
                       key={mod}
-                      className="sf-card sf-sensor-card"
+                      spotlightColor={spotTint}
                       style={{
                         padding: "13px 15px",
                         borderLeft: `4px solid ${borderColor}`,
@@ -653,7 +685,11 @@ export default function App() {
                       >
                         <span>{meta.primary_feature}</span>
                         <span className="mono" style={{ color: "#e6edf3" }}>
-                          {valText}
+                          {tag === "OBSERVED" ? (
+                            <AnimatedNumber value={c?.value} decimals={3} suffix={` ${meta.unit}`} />
+                          ) : (
+                            valText
+                          )}
                         </span>
                       </div>
                       <div
@@ -670,7 +706,7 @@ export default function App() {
                           {stateLabel} · {Math.round((c?.reliability ?? 1) * 100)}%
                         </span>
                       </div>
-                    </div>
+                    </SpotlightCard>
                   );
                 })}
               </div>
@@ -978,17 +1014,31 @@ export default function App() {
                   key={id}
                   onClick={() => setActiveTab(id)}
                   style={{
+                    position: "relative",
                     background: "none",
                     border: "none",
-                    borderBottom: activeTab === id ? "2px solid #58a6ff" : "2px solid transparent",
                     color: activeTab === id ? "#58a6ff" : "#8b949e",
-                    padding: "6px 2px 10px",
+                    padding: "6px 4px 10px",
                     fontSize: 13,
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
                 >
                   {label}
+                  {activeTab === id && (
+                    <motion.div
+                      layoutId="sf-tab-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        right: 0,
+                        bottom: -1,
+                        height: 2,
+                        background: "#58a6ff",
+                      }}
+                    />
+                  )}
                 </button>
               ))}
             </div>
