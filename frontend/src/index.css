@@ -17,7 +17,12 @@
 
 body {
   margin: 0;
-  background: var(--bg-canvas);
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -5%, rgba(88, 166, 255, 0.11), transparent 70%),
+    radial-gradient(rgba(139, 148, 158, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 14px;
@@ -30,14 +35,19 @@ body {
 }
 
 @keyframes sf-draw {
-  0% { stroke-dashoffset: 180; opacity: 0.3; }
+  0% { stroke-dashoffset: 180; opacity: 0.35; }
   50% { stroke-dashoffset: 0; opacity: 1; }
   100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 @keyframes sf-pulse {
   0%, 100% { transform: scale(1); opacity: 0.9; }
-  50% { transform: scale(1.08); opacity: 0.45; }
+  50% { transform: scale(1.12); opacity: 0.35; }
+}
+
+@keyframes sf-glow-sweep {
+  0%, 100% { opacity: 0.45; transform: scale(0.96); }
+  50% { opacity: 0.85; transform: scale(1.06); }
 }
 
 @keyframes sf-fade-up {
@@ -48,20 +58,41 @@ body {
 .sf-splash {
   position: fixed;
   inset: 0;
-  z-index: 50;
-  background: var(--bg-canvas);
+  z-index: 60;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(88, 166, 255, 0.16), transparent 55%),
+    radial-gradient(rgba(139, 148, 158, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  transition: opacity 0.5s ease, visibility 0.5s ease;
+  gap: 20px;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
 }
 
 .sf-splash.hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+.sf-splash-halo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sf-splash-halo::before {
+  content: "";
+  position: absolute;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(88, 166, 255, 0.25), transparent 70%);
+  animation: sf-glow-sweep 2.2s ease-in-out infinite;
 }
 
 .sf-splash-path {
@@ -77,14 +108,21 @@ body {
 .sf-shell {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 20px 24px 40px;
+  padding: 20px 24px 44px;
   animation: sf-fade-up 0.45s ease-out;
 }
 
 .sf-card {
-  background: var(--bg-surface);
+  background: rgba(22, 27, 34, 0.94);
+  backdrop-filter: blur(8px);
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.sf-sensor-card:hover {
+  transform: translateY(-2px);
+  border-color: #363e4a;
 }
 
 .sf-btn {
@@ -99,12 +137,17 @@ body {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .sf-btn:hover {
   border-color: #3a424e;
   background: #222831;
+  transform: translateY(-1px);
+}
+
+.sf-btn:active {
+  transform: scale(0.98);
 }
 
 .sf-btn-primary {
@@ -116,6 +159,7 @@ body {
 
 .sf-btn-primary:hover {
   background: #74b5ff;
+  border-color: #74b5ff;
 }
 
 .sf-select {
@@ -162,4 +206,24 @@ body {
 
 .sf-switch.on .sf-switch-knob {
   transform: translateX(18px);
+}
+
+.sf-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(8, 10, 15, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sf-drawer {
+  width: min(560px, 100vw);
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-subtle);
+  padding: 22px 24px;
+  overflow-y: auto;
+  animation: sf-fade-up 0.22s ease-out;
 }

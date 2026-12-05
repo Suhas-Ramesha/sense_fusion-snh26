@@ -31,9 +31,20 @@ def main() -> int:
         page.wait_for_timeout(1200)
         assert page.locator("text=45 Recordings").count() >= 1
 
-        # Click Run demo and then toggle Kill Vibration
-        page.get_by_role("button", name="Run demo").click()
-        page.wait_for_timeout(1200)
+        # Test Tutorial & Common Queries
+        page.get_by_role("button", name="Tutorial").click()
+        page.wait_for_timeout(400)
+        assert page.locator("text=INTERACTIVE TUTORIAL").count() >= 1
+        page.get_by_role("button", name="Close").click()
+        page.wait_for_timeout(200)
+
+        page.get_by_role("button", name="Common Queries (10)").click()
+        page.wait_for_timeout(400)
+        assert page.locator("text=Q10").count() >= 1
+        page.get_by_role("button", name="Close").click()
+        page.wait_for_timeout(200)
+
+        # Toggle Kill Vibration and verify oscilloscope
         page.get_by_text("Kill Vibration").click()
         page.wait_for_timeout(800)
         assert page.locator("text=What the Broken Sensor Sent").count() >= 1

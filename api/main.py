@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -350,6 +350,29 @@ def evaluate_window(req: EvaluateRequest) -> dict[str, Any]:
         "tracker_state": tracker._state,
         "tracker_streaks": tracker._healthy_streak,
     }
+
+
+@app.post("/api/upload_csv")
+async def upload_csv(experiment: str = "A", file: UploadFile = File(...)) -> dict[str, Any]:
+    exp = EXPERIMENTS.get(experiment)
+    if not exp:
+        raise HTTPException(status_code=404, detail="Unknown experiment")
+    df_up = pd.read_csv(file.file)
+    needed = [c for m in exp["modalities"] for c in MODALITY_FEATURES[m]]
+    missing_cols = [c for c in needed if c not in df_up.columns]
+    if missing_cols:
+        raise HTTPException(status_code=400, detail=f"Missing feature columns: {missing_cols[:5]}")
+    if "condition_id" not in df_up.columns:
+        df_up["condition_id"] = "Uploaded_CSV"
+    if "window_idx" not in df_up.columns:
+        df_up["window_idx"] = np.arange(len(df_up))
+    for cid, grp in df_up.groupby("condition_id"):
+        exp["test_by_cid"][str(cid)] = grp.sort_values("window_idx").reset_index(drop=True)
+    new_cids = sorted(df_up["condition_id"].astype(str).unique().tolist())
+    for c in new_cids:
+        if c not in exp["cids"]:
+            exp["cids"].insert(0, c)
+    return {"uploaded_conditions": new_cids, "rows": int(len(df_up))}
 
 
 dist_dir = ROOT / "frontend/dist"
