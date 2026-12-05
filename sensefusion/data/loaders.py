@@ -23,10 +23,10 @@ def parse_condition_filename(filename: str) -> dict[str, Any]:
     stem = Path(filename).stem
     parts = stem.split("_")
     load_nm = int(parts[0].replace("Nm", ""))
-    fault_class = parts[1]
+    fault_class = "Unbalance" if parts[1] == "Unbalalnce" else parts[1]
     severity = parts[2] if len(parts) > 2 else "none"
     return {
-        "condition_id": stem,
+        "condition_id": stem.replace("Unbalalnce", "Unbalance"),
         "load_nm": load_nm,
         "fault_class": fault_class,
         "severity": severity,
@@ -74,8 +74,14 @@ def load_recording_windows(
 ) -> dict[str, Any]:
     """Load aligned 1-second windows for a KAIST condition across available modalities."""
     meta = parse_condition_filename(condition_id)
-    vib_arr, fs_vib = load_mat_signal(raw_dir / "vibration" / f"{condition_id}.mat")
-    tdms_ch, fs_tdms = load_tdms_signals(raw_dir / "current_temp" / f"{condition_id}.tdms")
+    vib_path = raw_dir / "vibration" / f"{condition_id}.mat"
+    if not vib_path.exists():
+        vib_path = raw_dir / "vibration" / f"{condition_id.replace('Unbalance', 'Unbalalnce')}.mat"
+    tdms_path = raw_dir / "current_temp" / f"{condition_id}.tdms"
+    if not tdms_path.exists():
+        tdms_path = raw_dir / "current_temp" / f"{condition_id.replace('Unbalalnce', 'Unbalance')}.tdms"
+    vib_arr, fs_vib = load_mat_signal(vib_path)
+    tdms_ch, fs_tdms = load_tdms_signals(tdms_path)
 
     temp_arr = np.column_stack([tdms_ch["temp_A"], tdms_ch["temp_B"]])
     cur_channels = [tdms_ch[k] for k in ("current_U", "current_V", "current_W") if len(tdms_ch[k]) > 0]

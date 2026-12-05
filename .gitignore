@@ -16,3 +16,7 @@ htmlcov/
 # OS / IDE
 .DS_Store
 *.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/

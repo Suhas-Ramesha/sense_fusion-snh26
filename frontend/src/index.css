@@ -1,0 +1,165 @@
+:root {
+  --bg-canvas: #0f1117;
+  --bg-surface: #161b22;
+  --bg-elevated: #1c2128;
+  --border-subtle: #262c36;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --accent-blue: #58a6ff;
+  --status-healthy: #2ea043;
+  --status-degraded: #d29922;
+  --status-failed: #f85149;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sf-draw {
+  0% { stroke-dashoffset: 180; opacity: 0.3; }
+  50% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes sf-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.08); opacity: 0.45; }
+}
+
+@keyframes sf-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sf-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg-canvas);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.sf-splash.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sf-splash-path {
+  stroke-dasharray: 180;
+  animation: sf-draw 1.4s ease-in-out infinite alternate;
+}
+
+.sf-splash-ring {
+  animation: sf-pulse 2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.sf-shell {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  animation: sf-fade-up 0.45s ease-out;
+}
+
+.sf-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.sf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.sf-btn:hover {
+  border-color: #3a424e;
+  background: #222831;
+}
+
+.sf-btn-primary {
+  background: var(--accent-blue);
+  color: #0f1117;
+  border-color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.sf-btn-primary:hover {
+  background: #74b5ff;
+}
+
+.sf-select {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+  outline: none;
+}
+
+.sf-select:focus {
+  border-color: var(--accent-blue);
+}
+
+.sf-switch {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  border-radius: 999px;
+  background: #2d333b;
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.sf-switch.on {
+  background: var(--status-failed);
+  border-color: var(--status-failed);
+}
+
+.sf-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #e6edf3;
+  transition: transform 0.2s ease;
+}
+
+.sf-switch.on .sf-switch-knob {
+  transform: translateX(18px);
+}
