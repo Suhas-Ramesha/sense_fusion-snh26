@@ -238,11 +238,9 @@ export default function App() {
       if (demoCancelRef.current) break;
       const phase = DEMO_STORY.find((p) => k >= p.start && k <= p.end);
       setDemoPhase(phase);
+      const primaryMod = exp?.modalities?.[0] || "vibration";
       const demoKill = {
-        vibration: k >= 2 && k <= 3,
-        acoustic: false,
-        temperature: false,
-        current: false,
+        [primaryMod]: k >= 2 && k <= 3,
       };
       setKilled(demoKill);
       await evalStep({ overrideKilled: demoKill, resetFirst: k === 0 });
@@ -250,7 +248,7 @@ export default function App() {
         await new Promise((r) => setTimeout(r, 1750));
       }
     }
-    setKilled({ vibration: false, acoustic: false, temperature: false, current: false });
+    setKilled({});
     setDemoRunning(false);
   };
 
@@ -417,6 +415,7 @@ export default function App() {
               >
                 <option value="A">Exp A · 0 Nm · 4 Modalities (5 Recs)</option>
                 <option value="B">Exp B · 0/2/4 Nm · 3 Modalities (45 Recs)</option>
+                {experiments?.C && <option value="C">Exp C · UCI AI4I 2020 · 4 Sensors (10k Rows)</option>}
               </select>
             </div>
           </div>
@@ -984,8 +983,8 @@ export default function App() {
                   {exp.proof.extra_metric && (
                     <div style={{ background: "#1c2128", padding: 12, borderRadius: 6, border: "1px solid #262c36" }}>
                       <div style={{ fontSize: 12, color: "#8b949e" }}>{exp.proof.extra_metric.label}</div>
-                      <div className="mono" style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>
-                        {exp.proof.extra_metric.value.toFixed(3)}
+                      <div className="mono" style={{ fontSize: 20, fontWeight: 700, marginTop: 4 }}>
+                        {exp.proof.extra_metric.value_text ?? exp.proof.extra_metric.value.toFixed(3)}
                       </div>
                     </div>
                   )}

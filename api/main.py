@@ -44,6 +44,10 @@ PRIMARY_FEATURE: dict[str, str] = {
     "acoustic": "ac_rms",
     "temperature": "temp_mean_A",
     "current": "cur_rms_mean",
+    "air_temp": "Air temperature [K]",
+    "proc_temp": "Process temperature [K]",
+    "speed": "Rotational speed [rpm]",
+    "torque": "Torque [Nm]",
 }
 
 MODALITY_META: dict[str, dict[str, str]] = {
@@ -51,7 +55,125 @@ MODALITY_META: dict[str, dict[str, str]] = {
     "acoustic": {"label": "Acoustic", "spec": "51.2 kHz · 1-ch", "unit": "Pa"},
     "temperature": {"label": "Temperature", "spec": "25.6 kHz · 2-ch", "unit": "°C"},
     "current": {"label": "Motor Current", "spec": "25.6 kHz · 3-ph", "unit": "A"},
+    "air_temp": {"label": "Air Temp", "spec": "Ambient · 1 Hz", "unit": "K"},
+    "proc_temp": {"label": "Process Temp", "spec": "Spindle · 1 Hz", "unit": "K"},
+    "speed": {"label": "Rotational Speed", "spec": "Encoder · 1 Hz", "unit": "rpm"},
+    "torque": {"label": "Shaft Torque", "spec": "Load Cell · 1 Hz", "unit": "Nm"},
 }
+
+MODALITY_FEATURES.update({
+    "air_temp": ["Air temperature [K]"],
+    "proc_temp": ["Process temperature [K]"],
+    "speed": ["Rotational speed [rpm]"],
+    "torque": ["Torque [Nm]"],
+})
+
+
+def _build_experiment_c() -> dict[str, Any]:
+    from sklearn.model_selection import train_test_split
+
+    modalities = ("air_temp", "proc_temp", "speed", "torque")
+    csv_path = ROOT / "data/external/ai4i2020.csv"
+    df = pd.read_csv(csv_path)
+
+    def _label(row: pd.Series) -> str:
+        for c in ("HDF", "PWF", "OSF", "TWF"):
+            if int(row[c]) == 1:
+                return c
+        return "Normal"
+
+    df["fault_class"] = df.apply(_label, axis=1)
+    df["condition_id"] = df["fault_class"]
+    df["window_idx"] = np.arange(len(df))
+
+    train_df, rest_df = train_test_split(df, test_size=0.45, stratify=df["fault_class"], random_state=42)
+    cal_df, test_df = train_test_split(rest_df, test_size=0.55, stratify=rest_df["fault_class"], random_state=42)
+    # Cap train_df at 2500 stratified rows for fast startup while preserving all failure classes
+    if len(train_df) > 2500:
+        train_df, _ = train_test_split(train_df, train_size=2500, stratify=train_df["fault_class"], random_state=42)
+
+    recon = CrossModalReconstructor(modalities).fit(train_df).calibrate(cal_df)
+    mean_bl = MeanBaseline(modalities).fit(train_df)
+    clf = ModalityMaskedClassifier(modalities).fit(train_df)
+    abstainer = AbstentionPolicy(min_healthy_modalities=2).fit(recon, cal_df)
+
+    # Probe waveforms for oscilloscope & SensorHealthMonitor
+    rng = np.random.default_rng(42)
+    t = np.linspace(0, 1, 256)
+    probe_bank = {
+        "air_temp": (298.0 + 0.05 * np.sin(2 * np.pi * t) + rng.normal(0, 0.02, (8, 256, 1))),
+        "proc_temp": (308.5 + 0.06 * np.sin(2 * np.pi * t) + rng.normal(0, 0.02, (8, 256, 1))),
+        "speed": (1500.0 + 18.0 * np.sin(2 * np.pi * 6 * t) + rng.normal(0, 2.0, (8, 256, 1))),
+        "torque": (40.0 + 2.5 * np.sin(2 * np.pi * 4 * t) + rng.normal(0, 0.3, (8, 256, 1))),
+    }
+    health_monitor = SensorHealthMonitor().fit({m: probe_bank[m][:5] for m in modalities})
+    probe_windows = {m: probe_bank[m][5] for m in modalities}
+
+    proof_rows = []
+    cov_all: list[float] = []
+    sample_test = test_df.iloc[:: max(1, len(test_df) // 80)]
+    for mod in modalities:
+        cols = MODALITY_FEATURES[mod]
+        std = max(float(train_df[cols[0]].std()), 1e-6)
+        yt = test_df[cols].to_numpy()
+        pm = mean_bl.predict_df(test_df, (mod,))[cols].to_numpy()
+        pr = recon.predict_df(test_df, (mod,))[cols].to_numpy()
+        nmae_mean = float(np.mean(np.abs(yt - pm) / std))
+        nmae_recon = float(np.mean(np.abs(yt - pr) / std))
+
+        mod_cov = []
+        for _, row in sample_test.iterrows():
+            obs = {c: float(row[c]) for m in modalities if m != mod for c in MODALITY_FEATURES[m]}
+            res = recon.reconstruct_window(obs, (mod,))
+            mod_cov.append(float(res[cols[0]].lower <= row[cols[0]] <= res[cols[0]].upper))
+        cov_m = float(np.mean(mod_cov))
+        cov_all.extend(mod_cov)
+
+        y_true = test_df["fault_class"].to_numpy()
+        avail = [m for m in modalities if m != mod]
+        f1_mean = float(f1_score(y_true, clf.predict_df(mean_bl.predict_df(test_df, (mod,)), avail), average="macro"))
+        f1_recon = float(f1_score(y_true, clf.predict_df(recon.predict_df(test_df, (mod,)), avail), average="macro"))
+        proof_rows.append({
+            "modality": mod,
+            "mean_nmae": round(nmae_mean, 3),
+            "recon_nmae": round(nmae_recon, 3),
+            "coverage_90": round(cov_m, 3),
+            "mean_fill_f1": round(f1_mean, 3),
+            "recon_f1": round(f1_recon, 3),
+        })
+
+    temp_clf = HistGradientBoostingClassifier(max_iter=40, random_state=42).fit(
+        train_df[MODALITY_FEATURES["air_temp"]], train_df["fault_class"]
+    )
+    temp_f1 = float(f1_score(test_df["fault_class"], temp_clf.predict(test_df[MODALITY_FEATURES["air_temp"]]), average="macro"))
+    all_f1 = float(f1_score(test_df["fault_class"], clf.predict_df(test_df, modalities), average="macro"))
+
+    cids = ["Normal", "HDF", "PWF", "OSF", "TWF"]
+    test_by_cid = {
+        cid: grp.reset_index(drop=True)
+        for cid, grp in test_df.groupby("condition_id")
+    }
+
+    return {
+        "id": "C",
+        "title": "Exp C · UCI AI4I 2020 · 4 Sensors (10,000 Cycles)",
+        "modalities": modalities,
+        "cids": [c for c in cids if c in test_by_cid],
+        "total_windows": int(len(df)),
+        "test_by_cid": test_by_cid,
+        "recon": recon,
+        "clf": clf,
+        "abstainer": abstainer,
+        "health_monitor": health_monitor,
+        "probe_windows": probe_windows,
+        "proof": {
+            "rows": proof_rows,
+            "overall_coverage": round(float(np.mean(cov_all)), 3),
+            "all_sensors_f1": round(all_f1, 3),
+            "temp_only_f1": round(temp_f1, 3),
+            "extra_metric": {"label": "Dataset", "value_text": "UCI AI4I 2020 (External)"},
+        },
+    }
 
 
 def _build_experiment(exp_id: str) -> dict[str, Any]:
@@ -183,6 +305,8 @@ EXPERIMENTS: dict[str, dict[str, Any]] = {}
 def _startup() -> None:
     EXPERIMENTS["A"] = _build_experiment("A")
     EXPERIMENTS["B"] = _build_experiment("B")
+    if (ROOT / "data/external/ai4i2020.csv").exists():
+        EXPERIMENTS["C"] = _build_experiment_c()
 
 
 class EvaluateRequest(BaseModel):

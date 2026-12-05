@@ -26,10 +26,16 @@ def main() -> int:
         page.wait_for_timeout(1400)
         page.screenshot(path=str(OUT_DIR / "react_healthy.png"), full_page=True)
 
-        # Switch to Exp B (45 recordings)
+        # Switch to Exp B (45 recordings) and Exp C (UCI AI4I 2020)
         page.select_option('select[aria-label="Experiment"]', "B")
         page.wait_for_timeout(1200)
         assert page.locator("text=45 Recordings").count() >= 1
+
+        page.select_option('select[aria-label="Experiment"]', "C")
+        page.wait_for_timeout(1200)
+        assert page.locator("text=UCI AI4I 2020").count() >= 1
+        page.select_option('select[aria-label="Experiment"]', "B")
+        page.wait_for_timeout(1000)
 
         # Test Tutorial Spotlight & Common Queries
         page.get_by_role("button", name="Tutorial").click()
