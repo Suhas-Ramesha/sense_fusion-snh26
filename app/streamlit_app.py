@@ -223,13 +223,47 @@ def _evaluate_window(
     }
 
 
+def _history_entry(idx: int, res: dict[str, Any]) -> dict[str, Any]:
+    """Capture per-modality observed/inferred/unavailable state for chart replay."""
+    entry: dict[str, Any] = {"idx": idx}
+    for mod in MODALITIES:
+        feat = PRIMARY_FEATURE[mod]
+        if feat in res["observed"]:
+            entry[mod] = {
+                "obs_val": res["observed"][feat],
+                "inf_val": None,
+                "lo": None,
+                "hi": None,
+                "tag": "OBSERVED",
+            }
+        elif feat in res["reconstructed"] and res["reconstructed"][feat].tag == "INFERRED":
+            r = res["reconstructed"][feat]
+            entry[mod] = {
+                "obs_val": None,
+                "inf_val": r.value,
+                "lo": r.lower,
+                "hi": r.upper,
+                "tag": "INFERRED",
+            }
+        else:
+            entry[mod] = {
+                "obs_val": None,
+                "inf_val": None,
+                "lo": None,
+                "hi": None,
+                "tag": "UNAVAILABLE",
+            }
+    return entry
+
+
 def _build_replay_chart(history: list[dict[str, Any]], focus_mod: str) -> go.Figure:
     feat = PRIMARY_FEATURE[focus_mod]
     xs = [h["idx"] for h in history]
-    obs_y = [h["obs_val"] for h in history]
-    inf_y = [h["inf_val"] for h in history]
-    lo_y = [h["lo"] for h in history]
-    hi_y = [h["hi"] for h in history]
+    pts = [h.get(focus_mod, {"obs_val": None, "inf_val": None, "lo": None, "hi": None, "tag": "UNAVAILABLE"}) for h in history]
+    obs_y = [p["obs_val"] for p in pts]
+    inf_y = [p["inf_val"] for p in pts]
+    lo_y = [p["lo"] for p in pts]
+    hi_y = [p["hi"] for p in pts]
 
     fig = go.Figure()
 
@@ -274,18 +308,38 @@ def _build_replay_chart(history: list[dict[str, Any]], focus_mod: str) -> go.Fig
         )
     )
 
-    # Annotate UNAVAILABLE points explicitly so chart is legible without legend
-    for h in history:
-        if h["tag"] == "UNAVAILABLE":
-            fig.add_annotation(
-                x=h["idx"],
-                y=0,
-                text="UNAVAILABLE",
-                showarrow=False,
-                font=dict(color="#F85149", size=10, family="JetBrains Mono"),
-                bgcolor="rgba(248, 81, 73, 0.14)",
-                bordercolor="#F85149",
-                borderwidth=1,
+    # Group contiguous UNAVAILABLE windows into a single clean shaded span (no overlapping labels)
+    unavail_xs = [x for x, p in zip(xs, pts) if p["tag"] == "UNAVAILABLE"]
+    if unavail_xs:
+        fig.add_trace(
+            go.Scatter(
+                x=unavail_xs,
+                y=[0.0] * len(unavail_xs),
+                mode="markers",
+                name="UNAVAILABLE",
+                marker=dict(size=8, symbol="x", color="#F85149"),
+            )
+        )
+        spans: list[tuple[int, int]] = []
+        start = prev = unavail_xs[0]
+        for x in unavail_xs[1:]:
+            if x == prev + 1:
+                prev = x
+            else:
+                spans.append((start, prev))
+                start = prev = x
+        spans.append((start, prev))
+        for s, e in spans:
+            fig.add_vrect(
+                x0=s - 0.35,
+                x1=e + 0.35,
+                fillcolor="rgba(248, 81, 73, 0.10)",
+                line_width=1,
+                line_dash="dot",
+                line_color="rgba(248, 81, 73, 0.55)",
+                annotation_text="UNAVAILABLE",
+                annotation_position="top",
+                annotation_font=dict(color="#F85149", size=10, family="JetBrains Mono"),
             )
 
     fig.update_layout(
@@ -389,15 +443,7 @@ def main() -> None:
         for k in range(min(8, len(cond_df))):
             demo_kill = {"vibration": (2 <= k <= 3), "acoustic": False, "temperature": False, "current": False}
             res = _evaluate_window(pipe, cond_df.iloc[k], demo_kill, fault_mode, st.session_state.tracker)
-            feat = PRIMARY_FEATURE["vibration"]
-            st.session_state.history.append({
-                "idx": k,
-                "obs_val": res["observed"].get(feat),
-                "inf_val": res["reconstructed"][feat].value if feat in res["reconstructed"] and res["reconstructed"][feat].tag == "INFERRED" else None,
-                "lo": res["reconstructed"][feat].lower if feat in res["reconstructed"] and res["reconstructed"][feat].tag == "INFERRED" else None,
-                "hi": res["reconstructed"][feat].upper if feat in res["reconstructed"] and res["reconstructed"][feat].tag == "INFERRED" else None,
-                "tag": "OBSERVED" if feat in res["observed"] else res["reconstructed"][feat].tag,
-            })
+            st.session_state.history.append(_history_entry(k, res))
             st.session_state.events.append({
                 "Window": k,
                 "Prediction": res["prediction"],
@@ -412,16 +458,7 @@ def main() -> None:
             st.session_state.step_idx = (st.session_state.step_idx + 1) % max(1, len(cond_df))
         idx = st.session_state.step_idx
         res = _evaluate_window(pipe, cond_df.iloc[idx], killed, fault_mode, st.session_state.tracker)
-        focus = next((m for m in MODALITIES if killed.get(m)), "vibration")
-        feat = PRIMARY_FEATURE[focus]
-        st.session_state.history.append({
-            "idx": len(st.session_state.history),
-            "obs_val": res["observed"].get(feat),
-            "inf_val": res["reconstructed"][feat].value if feat in res["reconstructed"] and res["reconstructed"][feat].tag == "INFERRED" else None,
-            "lo": res["reconstructed"][feat].lower if feat in res["reconstructed"] and res["reconstructed"][feat].tag == "INFERRED" else None,
-            "hi": res["reconstructed"][feat].upper if feat in res["reconstructed"] and res["reconstructed"][feat].tag == "INFERRED" else None,
-            "tag": "OBSERVED" if feat in res["observed"] else res["reconstructed"][feat].tag,
-        })
+        st.session_state.history.append(_history_entry(len(st.session_state.history), res))
         st.session_state.history = st.session_state.history[-20:]
         st.session_state.events.append({
             "Window": idx,
