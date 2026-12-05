@@ -1,0 +1,219 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg-canvas: #0F1117;
+  --bg-surface: #161B22;
+  --bg-elevated: #1C2128;
+  --border-subtle: #262C36;
+  --text-primary: #E6EDF3;
+  --text-secondary: #8B949E;
+  --accent-blue: #58A6FF;
+  --status-healthy: #2EA043;
+  --status-degraded: #D29922;
+  --status-failed: #F85149;
+}
+
+html, body, [class*="css"], .stApp {
+  background-color: var(--bg-canvas) !important;
+  color: var(--text-primary) !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 14px;
+}
+
+header[data-testid="stHeader"] {
+  background-color: var(--bg-canvas) !important;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.block-container {
+  padding-top: 2rem !important;
+  padding-bottom: 2.5rem !important;
+  max-width: 1380px !important;
+}
+
+h1, h2, h3, label, .stMarkdown p {
+  font-family: 'Inter', sans-serif !important;
+  color: var(--text-primary) !important;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark theme overrides for Streamlit selectbox, file uploader, tabs, metrics */
+[data-baseweb="select"] > div,
+[data-baseweb="base-input"] > div {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+[data-baseweb="select"] span,
+[data-baseweb="select"] svg {
+  color: var(--text-primary) !important;
+  fill: var(--text-primary) !important;
+}
+
+[data-testid="stFileUploaderDropzone"] {
+  background-color: var(--bg-surface) !important;
+  border: 1px dashed var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  padding: 8px 12px !important;
+}
+
+[data-testid="stFileUploaderDropzone"] button {
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+}
+
+[data-baseweb="tab-list"] {
+  border-bottom: 1px solid var(--border-subtle) !important;
+  gap: 16px;
+}
+
+[data-baseweb="tab"] {
+  color: var(--text-secondary) !important;
+  font-weight: 500 !important;
+}
+
+[data-baseweb="tab"][aria-selected="true"] {
+  color: var(--accent-blue) !important;
+}
+
+[data-testid="stMetricValue"] {
+  color: var(--text-primary) !important;
+  font-family: 'JetBrains Mono', monospace !important;
+}
+
+[data-testid="stMetricLabel"] {
+  color: var(--text-secondary) !important;
+}
+
+.sf-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.sf-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.sf-brand-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sf-brand-sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.sf-sensor-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.sf-sensor-card.healthy { border-left: 4px solid var(--status-healthy); }
+.sf-sensor-card.degraded { border-left: 4px solid var(--status-degraded); }
+.sf-sensor-card.failed { border-left: 4px solid var(--status-failed); }
+
+.sf-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.sf-sensor-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sf-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+}
+
+.sf-pill.observed { color: var(--status-healthy); border-color: rgba(46,160,67,0.45); background: rgba(46,160,67,0.12); }
+.sf-pill.inferred { color: var(--status-degraded); border-color: rgba(210,153,34,0.45); background: rgba(210,153,34,0.12); }
+.sf-pill.unavailable { color: var(--status-failed); border-color: rgba(248,81,73,0.45); background: rgba(248,81,73,0.12); }
+
+.sf-metric-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+}
+
+.sf-section-head {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 10px 0 8px 0;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sf-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.sf-panel-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sf-advice-box {
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  margin-bottom: 12px;
+}
+
+.sf-advice-box.continue { border-left: 4px solid var(--status-healthy); }
+.sf-advice-box.inspect { border-left: 4px solid var(--status-degraded); }
+.sf-advice-box.stop { border-left: 4px solid var(--status-failed); }
+
+.stButton > button[kind="primary"] {
+  background-color: var(--accent-blue) !important;
+  color: #0F1117 !important;
+  font-weight: 600 !important;
+  border: none !important;
+  border-radius: 6px !important;
+}
+
+.stButton > button {
+  border-radius: 6px !important;
+  border: 1px solid var(--border-subtle) !important;
+  background-color: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+}

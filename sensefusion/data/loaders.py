@@ -78,7 +78,8 @@ def load_recording_windows(
     tdms_ch, fs_tdms = load_tdms_signals(raw_dir / "current_temp" / f"{condition_id}.tdms")
 
     temp_arr = np.column_stack([tdms_ch["temp_A"], tdms_ch["temp_B"]])
-    cur_arr = np.column_stack([tdms_ch["current_U"], tdms_ch["current_V"], tdms_ch["current_W"]])
+    cur_channels = [tdms_ch[k] for k in ("current_U", "current_V", "current_W") if len(tdms_ch[k]) > 0]
+    cur_arr = np.column_stack(cur_channels)
 
     fs_vib_i = int(round(fs_vib))
     fs_tdms_i = int(round(fs_tdms))

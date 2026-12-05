@@ -1,18 +1,13 @@
 # SenseFusion Progress
 
-## Phase 0: Setup & GSD Initialization
-- [x] Tooling, skills, `requirements.txt`, `config/`, `.agents/`, `.planning/` committed (`25ab566`)
+## Phase 0–4: Core Pipeline
+- [x] Phase 0: Setup & GSD (`25ab566`)
+- [x] Phase 1: Data loaders, features, splits, simulator (`1b0c59c`)
+- [x] Phase 2: Fault injector & health monitor (`a1fa883`)
+- [x] Phase 3: Cross-modal reconstructor, conformal intervals, abstention (`d1fbb9c`)
+- [x] Phase 4: Modality-masked classifier, advice, repair priority, recovery, trust receipt (`e38cb39`)
 
-## Phase 1: Data, Features, Splits & Simulator
-- [x] `sensefusion/data/` (`loaders.py`, `features.py`, `splits.py`, `simulator.py`) & `tests/test_data.py` committed (`1b0c59c`)
-
-## Phase 2: Faults & Health
-- [x] `sensefusion/faults/` (`injector.py`, `health.py`) & `tests/test_faults.py` committed (`a1fa883`)
-
-## Phase 3: Reconstruction, Conformal Intervals & Abstention
-- [x] `sensefusion/models/` (`reconstructor.py`, `abstention.py`) & `tests/test_reconstruction.py` committed (`d1fbb9c`)
-
-## Phase 4: Classifier, Advice, Repair Priority & Recovery
-- [x] `sensefusion/models/classifier.py` (`ModalityMaskedClassifier`)
-- [x] `sensefusion/decision/engine.py` (`advise_action`, `rank_repair_priority`, `RecoveryTracker`, `build_trust_receipt`)
-- [x] `tests/test_decision.py` (4/4 passing)
+## Phase 5: Production Streamlit Dashboard & Visual QA
+- [x] `data/sample/kaist_exp_a_sample.csv` (300 aligned real KAIST Exp A windows)
+- [x] `.streamlit/config.toml` + `app/style.css` + `app/streamlit_app.py` (dark SaaS design system, Plotly dark template, Break-it toggles, Proof & Trust Receipt tabs)
+- [x] `scripts/qa_playwright.py` (1440×900 Playwright QA: 0 console errors, 4 screenshots)
