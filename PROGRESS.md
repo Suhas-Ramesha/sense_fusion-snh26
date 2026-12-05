@@ -1,10 +1,12 @@
 # SenseFusion Progress
 
 ## Phase 0: Setup & GSD Initialization
-- [x] Tooling & skills installed (`uv`, Python 3.11, Node v22, GSD Core, Matt Pocock skills, Anthropic skills, Playwright 1.49.1, CodeRabbit CLI, agentmemory, graphifyy)
-- [x] KAIST dataset (`ztmf3m7h5x`) downloaded & unpacked into `data/raw/`
-- [x] `AGENTS.md`, `docs/agents/issue-tracker.md`, `docs/agents/domain.md` created
-- [x] `requirements.txt` pinned (`.venv/`)
-- [x] `config/gates.yaml`, `config/sensors.yaml`, `docs/gate_status.yaml` created
-- [x] `.agents/skills/leakage-audit/SKILL.md` and `.agents/agents/*.md` created
-- [x] `.planning/{PROJECT,ROADMAP,STATE}.md` initialized from `BUILD_PLAN.md`
+- [x] Tooling, skills, `requirements.txt`, `config/`, `.agents/`, `.planning/` committed (`25ab566`)
+
+## Phase 1: Data, Features, Splits & Simulator
+- [x] KAIST dataset inventoried in `docs/DATA.md`
+- [x] `sensefusion/data/loaders.py` (`.mat` + `.tdms` 1s aligned windowing)
+- [x] `sensefusion/data/features.py` (22 physical features across 4 modalities)
+- [x] `sensefusion/data/splits.py` (contiguous block splits with guard gaps + leave-one-severity/load-out)
+- [x] `sensefusion/data/simulator.py` (seeded synthetic generator matching KAIST schema)
+- [x] `tests/test_data.py` (6/6 passing, including real KAIST smoke test)
