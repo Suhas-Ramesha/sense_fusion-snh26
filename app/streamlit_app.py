@@ -293,8 +293,9 @@ def _build_replay_chart(history: list[dict[str, Any]], focus_mod: str) -> go.Fig
             y=obs_y,
             mode="lines+markers",
             name="OBSERVED",
-            line=dict(color="#2EA043", width=2.5),
+            line=dict(color="#2EA043", width=2.5, shape="spline", smoothing=0.5),
             marker=dict(size=6, color="#2EA043"),
+            connectgaps=False,
         )
     )
     fig.add_trace(
@@ -303,8 +304,9 @@ def _build_replay_chart(history: list[dict[str, Any]], focus_mod: str) -> go.Fig
             y=inf_y,
             mode="lines+markers",
             name="INFERRED (Conformal Median)",
-            line=dict(color="#D29922", width=2.5, dash="dash"),
+            line=dict(color="#D29922", width=2.5, dash="dash", shape="spline", smoothing=0.5),
             marker=dict(size=6, symbol="diamond", color="#D29922"),
+            connectgaps=False,
         )
     )
 
@@ -380,27 +382,40 @@ def main() -> None:
 
     if "step_idx" not in st.session_state:
         st.session_state.step_idx = 0
+        st.session_state.seq_idx = 0
         st.session_state.tracker = RecoveryTracker(probation_windows=3)
         st.session_state.history = []
         st.session_state.events = []
 
+    logo_svg = (
+        '<svg class="sf-logo" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        '<rect x="1.5" y="1.5" width="33" height="33" rx="8" fill="#1C2128" stroke="#262C36" stroke-width="1.5"/>'
+        '<path d="M7 22L12 12L17 24L22 10L26 18L29 15" stroke="#58A6FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<circle cx="12" cy="12" r="2.2" fill="#2EA043"/>'
+        '<circle cx="22" cy="10" r="2.2" fill="#D29922"/>'
+        '</svg>'
+    )
     st.markdown(
         f"""
         <div class="sf-topbar">
           <div class="sf-brand">
-            <span class="sf-brand-title">SenseFusion</span>
-            <span class="sf-brand-sub">Industrial Sensor Outage &amp; Conformal Uncertainty Console</span>
+            {logo_svg}
+            <div>
+              <div class="sf-brand-title">SenseFusion</div>
+              <div class="sf-brand-sub">Industrial Sensor Outage &amp; Conformal Uncertainty Console</div>
+            </div>
           </div>
-          <span class="sf-pill observed">{pipe["data_source"]}</span>
+          <span class="sf-pill observed"><span class="sf-live-dot"></span>{pipe["data_source"]}</span>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # Top controls row: Condition, Run demo, Next window, CSV upload
-    c1, c2, c3, c4 = st.columns([2.2, 1.2, 1.2, 2.4])
+    # Top controls row: Condition (Normal first!), Run demo, Step +1 s, Reset, CSV upload
+    c1, c2, c3, c4, c5 = st.columns([2.0, 1.0, 1.0, 0.8, 2.2])
     with c1:
-        cids = sorted(pipe["df"]["condition_id"].unique().tolist())
+        raw_cids = sorted(pipe["df"]["condition_id"].unique().tolist())
+        cids = (["0Nm_Normal"] + [c for c in raw_cids if c != "0Nm_Normal"]) if "0Nm_Normal" in raw_cids else raw_cids
         selected_cid = st.selectbox("Machine Recording", cids, index=0)
     with c2:
         st.write("")
@@ -409,6 +424,9 @@ def main() -> None:
         st.write("")
         step_next = st.button("Step +1 s", use_container_width=True)
     with c4:
+        st.write("")
+        reset_btn = st.button("Reset", use_container_width=True)
+    with c5:
         uploaded = st.file_uploader("CSV Feature Replay (optional)", type=["csv"], label_visibility="collapsed")
 
     active_df = pd.read_csv(uploaded) if uploaded is not None else pipe["test_df"]
@@ -430,20 +448,24 @@ def main() -> None:
             killed["acoustic"] = st.toggle("Kill Acoustic", value=False)
             killed["current"] = st.toggle("Kill Current", value=False)
 
+    rec_changed = st.session_state.get("prev_cid") != selected_cid
     toggled_changed = st.session_state.get("prev_killed") != killed or st.session_state.get("prev_fault_mode") != fault_mode
+    st.session_state.prev_cid = selected_cid
     st.session_state.prev_killed = dict(killed)
     st.session_state.prev_fault_mode = fault_mode
 
-    if run_demo:
+    if reset_btn or rec_changed or "last_res" not in st.session_state:
         st.session_state.history = []
         st.session_state.events = []
         st.session_state.tracker = RecoveryTracker(probation_windows=3)
         st.session_state.step_idx = 0
-        # Run 8 windows: healthy -> kill vibration -> restore through probation
-        for k in range(min(8, len(cond_df))):
-            demo_kill = {"vibration": (2 <= k <= 3), "acoustic": False, "temperature": False, "current": False}
-            res = _evaluate_window(pipe, cond_df.iloc[k], demo_kill, fault_mode, st.session_state.tracker)
-            st.session_state.history.append(_history_entry(k, res))
+        st.session_state.seq_idx = 0
+        # Seed 4 initial windows so the chart starts as a fluid line
+        seed_n = min(4, len(cond_df))
+        for k in range(seed_n):
+            res = _evaluate_window(pipe, cond_df.iloc[k], killed, fault_mode, st.session_state.tracker)
+            st.session_state.history.append(_history_entry(st.session_state.seq_idx, res))
+            st.session_state.seq_idx += 1
             st.session_state.events.append({
                 "Window": k,
                 "Prediction": res["prediction"],
@@ -452,14 +474,36 @@ def main() -> None:
                 "Vib State": res["rec_states"]["vibration"],
             })
             st.session_state.last_res = res
-        st.session_state.step_idx = min(8, len(cond_df) - 1)
-    elif step_next or toggled_changed or "last_res" not in st.session_state:
+        st.session_state.step_idx = max(0, seed_n - 1)
+    elif run_demo:
+        st.session_state.history = []
+        st.session_state.events = []
+        st.session_state.tracker = RecoveryTracker(probation_windows=3)
+        st.session_state.step_idx = 0
+        st.session_state.seq_idx = 0
+        # Run 8 windows: healthy -> kill vibration -> restore through probation
+        for k in range(min(8, len(cond_df))):
+            demo_kill = {"vibration": (2 <= k <= 3), "acoustic": False, "temperature": False, "current": False}
+            res = _evaluate_window(pipe, cond_df.iloc[k], demo_kill, fault_mode, st.session_state.tracker)
+            st.session_state.history.append(_history_entry(st.session_state.seq_idx, res))
+            st.session_state.seq_idx += 1
+            st.session_state.events.append({
+                "Window": k,
+                "Prediction": res["prediction"],
+                "Confidence": f"{res['confidence']:.0%}",
+                "Advice": res["advice"]["action"],
+                "Vib State": res["rec_states"]["vibration"],
+            })
+            st.session_state.last_res = res
+        st.session_state.step_idx = min(7, len(cond_df) - 1)
+    elif step_next or toggled_changed:
         if step_next:
             st.session_state.step_idx = (st.session_state.step_idx + 1) % max(1, len(cond_df))
         idx = st.session_state.step_idx
         res = _evaluate_window(pipe, cond_df.iloc[idx], killed, fault_mode, st.session_state.tracker)
-        st.session_state.history.append(_history_entry(len(st.session_state.history), res))
-        st.session_state.history = st.session_state.history[-20:]
+        st.session_state.history.append(_history_entry(st.session_state.seq_idx, res))
+        st.session_state.seq_idx += 1
+        st.session_state.history = st.session_state.history[-24:]
         st.session_state.events.append({
             "Window": idx,
             "Prediction": res["prediction"],
@@ -467,11 +511,7 @@ def main() -> None:
             "Advice": res["advice"]["action"],
             "Vib State": res["rec_states"]["vibration"],
         })
-        st.session_state.events = st.session_state.events[-20:]
-        st.session_state.last_res = res
-    else:
-        idx = st.session_state.step_idx
-        res = _evaluate_window(pipe, cond_df.iloc[idx], killed, fault_mode, st.session_state.tracker)
+        st.session_state.events = st.session_state.events[-24:]
         st.session_state.last_res = res
 
     res = st.session_state.last_res
@@ -481,6 +521,11 @@ def main() -> None:
         sc1, sc2 = st.columns(2)
         for i, mod in enumerate(MODALITIES):
             state = res["rec_states"][mod]
+            if state == "PROBATION":
+                streak, req = st.session_state.tracker.probation_progress(mod)
+                state_display = f"PROBATION ({streak}/{req})"
+            else:
+                state_display = state
             rel = res["reliability"][mod]
             feat = PRIMARY_FEATURE[mod]
             if feat in res["observed"]:
@@ -512,7 +557,7 @@ def main() -> None:
                       </div>
                       <div class="sf-metric-row">
                         <span>State / Reliability</span>
-                        <span class="mono">{state} · {rel:.0%}</span>
+                        <span class="mono">{state_display} · {rel:.0%}</span>
                       </div>
                     </div>
                     """,
