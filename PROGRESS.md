@@ -7,6 +7,9 @@
 - [x] `sensefusion/data/` (`loaders.py`, `features.py`, `splits.py`, `simulator.py`) & `tests/test_data.py` committed (`1b0c59c`)
 
 ## Phase 2: Faults & Health
-- [x] `sensefusion/faults/injector.py` (6 fault types + two-sensor outages)
-- [x] `sensefusion/faults/health.py` (`SensorHealthMonitor` + reliability score)
-- [x] `tests/test_faults.py` (4/4 passing, F1 >= 0.90, machine fault vs sensor fault verified)
+- [x] `sensefusion/faults/` (`injector.py`, `health.py`) & `tests/test_faults.py` committed (`a1fa883`)
+
+## Phase 3: Reconstruction, Conformal Intervals & Abstention
+- [x] `sensefusion/models/reconstructor.py` (Mean, LastValue, KNN baselines + GBR quantile reconstructor + split CQR calibration)
+- [x] `sensefusion/models/abstention.py` (`AbstentionPolicy` calibrated on `cal`)
+- [x] `tests/test_reconstruction.py` (3/3 passing)
