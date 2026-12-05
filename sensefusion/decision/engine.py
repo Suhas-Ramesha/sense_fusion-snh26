@@ -121,7 +121,9 @@ def build_trust_receipt(
     }
     inferred_block: dict[str, Any] = {}
     unavailable_block: dict[str, Any] = {}
-    inferred_tagged_observed = 0
+    inferred_tagged_observed = sum(1 for k in reconstructed_features if k in observed_features) + sum(
+        1 for rec in reconstructed_features.values() if rec.tag == "OBSERVED"
+    )
 
     for k, rec in reconstructed_features.items():
         if rec.tag == "INFERRED":

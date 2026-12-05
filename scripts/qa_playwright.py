@@ -42,8 +42,9 @@ def main() -> int:
         proof_tab.scroll_into_view_if_needed()
         proof_tab.click()
         page.wait_for_timeout(800)
-        assert page.locator("text=90% Conformal Coverage").count() >= 1
-        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        cov_metric = page.locator("text=90% Conformal Coverage")
+        cov_metric.scroll_into_view_if_needed()
+        assert cov_metric.count() >= 1
         page.wait_for_timeout(400)
         page.screenshot(path=str(SCREENSHOT_DIR / "dashboard_proof.png"), full_page=True)
 

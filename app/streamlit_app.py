@@ -26,6 +26,8 @@ from sensefusion.decision.engine import (
     build_trust_receipt,
     rank_repair_priority,
 )
+from sensefusion.faults.health import SensorHealthMonitor
+from sensefusion.faults.injector import inject_sensor_fault
 from sensefusion.models.abstention import AbstentionPolicy
 from sensefusion.models.classifier import ModalityMaskedClassifier
 from sensefusion.models.reconstructor import CrossModalReconstructor, MeanBaseline
@@ -80,6 +82,11 @@ def load_pipeline() -> dict[str, Any]:
     clf = ModalityMaskedClassifier(MODALITIES).fit(train_df)
     abstainer = AbstentionPolicy(min_healthy_modalities=2).fit(recon, cal_df)
 
+    # Fit SensorHealthMonitor on clean baseline windows & keep a sample probe window per modality
+    probe_rec = simulate_recording("0Nm_Normal", n_seconds=8, seed=42, include_acoustic=True)
+    health_monitor = SensorHealthMonitor().fit({m: probe_rec[m][:5] for m in MODALITIES})
+    probe_windows = {m: probe_rec[m][5] for m in MODALITIES}
+
     # Precompute Proof tab metrics on held-out test_df
     recon_rows = []
     cov_list = []
@@ -129,6 +136,8 @@ def load_pipeline() -> dict[str, Any]:
         "recon": recon,
         "clf": clf,
         "abstainer": abstainer,
+        "health_monitor": health_monitor,
+        "probe_windows": probe_windows,
         "proof_table": pd.DataFrame(recon_rows),
         "overall_coverage": float(np.mean(cov_list)),
         "all_sensors_f1": float(all_f1),
@@ -143,7 +152,14 @@ def _evaluate_window(
     fault_mode: str,
     tracker: RecoveryTracker,
 ) -> dict[str, Any]:
-    is_healthy = {m: not killed.get(m, False) for m in MODALITIES}
+    health_reports = {}
+    for m in MODALITIES:
+        sig = pipe["probe_windows"][m]
+        if killed.get(m, False):
+            sig = inject_sensor_fault(sig, fault_mode, seed=int(row["window_idx"]) + 1, severity=1.0, step_idx=2)
+        health_reports[m] = pipe["health_monitor"].assess_window(sig, m)
+
+    is_healthy = {m: not health_reports[m].is_sensor_fault for m in MODALITIES}
     rec_states = tracker.update(is_healthy)
 
     healthy_mods = tuple(m for m in MODALITIES if rec_states[m] == "HEALTHY")
@@ -163,7 +179,10 @@ def _evaluate_window(
             for c in MODALITY_FEATURES[m]:
                 reconstructed[c] = ReconstructedFeature(c, float("nan"), float("nan"), float("nan"), "UNAVAILABLE")
 
-    rel_scores = {m: (0.96 if rec_states[m] == "HEALTHY" else (0.55 if rec_states[m] == "PROBATION" else 0.0)) for m in MODALITIES}
+    rel_scores = {
+        m: (health_reports[m].reliability if rec_states[m] == "HEALTHY" else (0.55 if rec_states[m] == "PROBATION" else health_reports[m].reliability))
+        for m in MODALITIES
+    }
     abstain, abstain_reason = pipe["abstainer"].should_abstain(healthy_mods, rel_scores, reconstructed)
 
     merged = dict(observed)
@@ -357,6 +376,10 @@ def main() -> None:
             killed["acoustic"] = st.toggle("Kill Acoustic", value=False)
             killed["current"] = st.toggle("Kill Current", value=False)
 
+    toggled_changed = st.session_state.get("prev_killed") != killed or st.session_state.get("prev_fault_mode") != fault_mode
+    st.session_state.prev_killed = dict(killed)
+    st.session_state.prev_fault_mode = fault_mode
+
     if run_demo:
         st.session_state.history = []
         st.session_state.events = []
@@ -365,7 +388,7 @@ def main() -> None:
         # Run 8 windows: healthy -> kill vibration -> restore through probation
         for k in range(min(8, len(cond_df))):
             demo_kill = {"vibration": (2 <= k <= 3), "acoustic": False, "temperature": False, "current": False}
-            res = _evaluate_window(pipe, cond_df.iloc[k], demo_kill, "dropout", st.session_state.tracker)
+            res = _evaluate_window(pipe, cond_df.iloc[k], demo_kill, fault_mode, st.session_state.tracker)
             feat = PRIMARY_FEATURE["vibration"]
             st.session_state.history.append({
                 "idx": k,
@@ -384,7 +407,7 @@ def main() -> None:
             })
             st.session_state.last_res = res
         st.session_state.step_idx = min(8, len(cond_df) - 1)
-    elif step_next or "last_res" not in st.session_state:
+    elif step_next or toggled_changed or "last_res" not in st.session_state:
         if step_next:
             st.session_state.step_idx = (st.session_state.step_idx + 1) % max(1, len(cond_df))
         idx = st.session_state.step_idx

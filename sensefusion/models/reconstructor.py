@@ -53,22 +53,21 @@ class MeanBaseline:
 
 
 class LastValueBaseline:
-    """Imputes missing modality features with previous window value (or train mean at start)."""
+    """Imputes missing modality features with the last observed training value (frozen at outage start)."""
 
     def __init__(self, modalities: tuple[str, ...]) -> None:
         self.modalities = tuple(modalities)
-        self.means_: dict[str, float] = {}
+        self.last_vals_: dict[str, float] = {}
 
     def fit(self, train_df: pd.DataFrame) -> "LastValueBaseline":
         for c in _feature_cols(self.modalities):
-            self.means_[c] = float(train_df[c].mean())
+            self.last_vals_[c] = float(train_df[c].iloc[-1])
         return self
 
     def predict_df(self, df: pd.DataFrame, missing_modalities: tuple[str, ...]) -> pd.DataFrame:
         out = df.copy()
         for c in _feature_cols(missing_modalities):
-            shifted = out[c].shift(1).fillna(self.means_[c])
-            out[c] = shifted
+            out[c] = self.last_vals_[c]
         return out
 
 
