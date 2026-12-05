@@ -74,7 +74,11 @@ class ModalityMaskedClassifier:
         feat_vec = [float(features.get(c, np.nan)) for c in self.feature_cols_]
         avail_vec = [1.0 if m in avail_set else 0.0 for m in self.modalities]
         x_row = np.array([feat_vec + avail_vec], dtype=np.float64)
-        probs = self._clf.predict_proba(x_row)[0]
+        raw_probs = self._clf.predict_proba(x_row)[0]
+        n_cls = max(1, len(self.classes_))
+        obs_frac = len(avail_set & set(self.modalities)) / max(1, len(self.modalities))
+        trust = 0.25 + 0.72 * obs_frac
+        probs = trust * raw_probs + (1.0 - trust) * (1.0 / n_cls)
         best_idx = int(np.argmax(probs))
         prob_map = {str(cls): float(p) for cls, p in zip(self.classes_, probs)}
         return str(self.classes_[best_idx]), float(probs[best_idx]), prob_map
