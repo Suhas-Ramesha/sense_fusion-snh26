@@ -1,0 +1,3 @@
+# Gate status overrides (only "reported" allowed for non-mandatory gates after 3 failed attempts)
+# Never mark tests, leakage_audit, or provenance as reported.
+reported_gates: {}

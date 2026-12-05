@@ -1,0 +1,26 @@
+gates:
+  tests:
+    all_pass: true
+    min_core_coverage_pct: 80.0
+  leakage_audit:
+    max_findings: 0
+  hard_sensor_failure_detection:
+    min_f1: 0.90
+  reconstruction:
+    must_beat_best_baseline_fraction: 0.5
+  conformal_interval_coverage:
+    target_nominal: 0.90
+    min_coverage: 0.85
+    max_coverage: 0.95
+  state_macro_f1_under_outage:
+    must_exceed_mean_fill: true
+  provenance:
+    max_inferred_tagged_observed: 0
+  latency:
+    max_p95_ms_per_window: 200.0
+  playwright:
+    require_pass: true
+    max_console_errors: 0
+    require_screenshots: true
+  fresh_clone:
+    require_pass: true

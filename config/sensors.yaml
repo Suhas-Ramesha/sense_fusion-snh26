@@ -1,0 +1,40 @@
+window_seconds: 1.0
+probation_windows: 3
+
+experiments:
+  A:
+    name: "0Nm_4modal"
+    loads_nm: [0]
+    classes: ["Normal", "BPFI", "BPFO"]
+    modalities: ["vibration", "acoustic", "temperature", "current"]
+  B:
+    name: "multi_load_3modal"
+    loads_nm: [0, 2, 4]
+    classes: ["Normal", "BPFI", "BPFO", "Misalign", "Unbalance"]
+    modalities: ["vibration", "temperature", "current"]
+
+sensors:
+  vibration:
+    modality: "vibration"
+    sampling_rate_hz: 25600
+    channels: ["x_direction_housing_A", "y_direction_housing_A", "x_direction_housing_B", "y_direction_housing_B"]
+    unit: "g"
+    physical_range: [-50.0, 50.0]
+  acoustic:
+    modality: "acoustic"
+    sampling_rate_hz: 51200
+    channels: ["values"]
+    unit: "Pa"
+    physical_range: [-20.0, 20.0]
+  temperature:
+    modality: "temperature"
+    sampling_rate_hz: 25600
+    channels: ["Temperature_housing_A", "Temperature_housing_B"]
+    unit: "C"
+    physical_range: [0.0, 120.0]
+  current:
+    modality: "current"
+    sampling_rate_hz: 25600
+    channels: ["U-phase", "V-phase", "W-phase"]
+    unit: "A"
+    physical_range: [-30.0, 30.0]
