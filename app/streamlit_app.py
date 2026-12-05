@@ -208,6 +208,7 @@ def _evaluate_window(
 
     return {
         "rec_states": rec_states,
+        "health_reports": health_reports,
         "reliability": rel_scores,
         "observed": observed,
         "reconstructed": reconstructed,
@@ -521,9 +522,12 @@ def main() -> None:
         sc1, sc2 = st.columns(2)
         for i, mod in enumerate(MODALITIES):
             state = res["rec_states"][mod]
+            rep_m = res["health_reports"][mod]
             if state == "PROBATION":
                 streak, req = st.session_state.tracker.probation_progress(mod)
                 state_display = f"PROBATION ({streak}/{req})"
+            elif state == "FAILED" and rep_m.fault_reason:
+                state_display = f"FAILED ({rep_m.fault_reason})"
             else:
                 state_display = state
             rel = res["reliability"][mod]
@@ -567,6 +571,29 @@ def main() -> None:
         focus_mod = st.selectbox("Chart Modality", list(MODALITIES), index=0)
         fig = _build_replay_chart(st.session_state.history, focus_mod)
         st.plotly_chart(fig, use_container_width=True)
+
+        # Show actual corrupted vs clean 1s waveform snippet when focus_mod (or any sensor) is killed
+        killed_mods = [m for m in MODALITIES if killed.get(m, False)]
+        if killed_mods:
+            wf_mod = focus_mod if killed.get(focus_mod, False) else killed_mods[0]
+            clean_sig = pipe["probe_windows"][wf_mod][:400, 0]
+            bad_sig = inject_sensor_fault(pipe["probe_windows"][wf_mod], fault_mode, seed=st.session_state.seq_idx + 1, severity=1.0, step_idx=2)[:400, 0]
+            wf_fig = go.Figure()
+            wf_fig.add_trace(go.Scatter(y=clean_sig, mode="lines", name="Clean Reference", line=dict(color="#2EA043", width=1.5, dash="dot")))
+            wf_fig.add_trace(go.Scatter(y=bad_sig, mode="lines", name=f"Sensor Output ({fault_mode})", line=dict(color="#F85149", width=2)))
+            wf_fig.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="#161B22",
+                plot_bgcolor="#0F1117",
+                font=dict(family="Inter, sans-serif", color="#E6EDF3", size=11),
+                margin=dict(l=44, r=16, t=42, b=28),
+                height=200,
+                title=dict(text=f"What the Broken Sensor Sent — {wf_mod.title()} ({fault_mode})", font=dict(size=13, color="#E6EDF3")),
+                xaxis=dict(title="Sample (first 400)", gridcolor="#262C36", tickfont=dict(color="#8B949E")),
+                yaxis=dict(gridcolor="#262C36", tickfont=dict(color="#8B949E")),
+                legend=dict(orientation="h", y=1.15, x=0, font=dict(color="#E6EDF3", size=10)),
+            )
+            st.plotly_chart(wf_fig, use_container_width=True)
 
     with right_col:
         act = res["advice"]["action"]
