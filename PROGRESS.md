@@ -4,9 +4,9 @@
 - [x] Tooling, skills, `requirements.txt`, `config/`, `.agents/`, `.planning/` committed (`25ab566`)
 
 ## Phase 1: Data, Features, Splits & Simulator
-- [x] KAIST dataset inventoried in `docs/DATA.md`
-- [x] `sensefusion/data/loaders.py` (`.mat` + `.tdms` 1s aligned windowing)
-- [x] `sensefusion/data/features.py` (22 physical features across 4 modalities)
-- [x] `sensefusion/data/splits.py` (contiguous block splits with guard gaps + leave-one-severity/load-out)
-- [x] `sensefusion/data/simulator.py` (seeded synthetic generator matching KAIST schema)
-- [x] `tests/test_data.py` (6/6 passing, including real KAIST smoke test)
+- [x] `sensefusion/data/` (`loaders.py`, `features.py`, `splits.py`, `simulator.py`) & `tests/test_data.py` committed (`1b0c59c`)
+
+## Phase 2: Faults & Health
+- [x] `sensefusion/faults/injector.py` (6 fault types + two-sensor outages)
+- [x] `sensefusion/faults/health.py` (`SensorHealthMonitor` + reliability score)
+- [x] `tests/test_faults.py` (4/4 passing, F1 >= 0.90, machine fault vs sensor fault verified)
