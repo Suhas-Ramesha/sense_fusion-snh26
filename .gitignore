@@ -20,3 +20,14 @@ htmlcov/
 # Frontend
 frontend/node_modules/
 frontend/dist/
+
+# Local presentation & internal artifacts
+docs/SenseFusion_SNH26.pdf
+docs/SenseFusion_SNH26.pptx
+docs/deck_slides/
+graphify-out/
+.planning/
+
+# Local agent skills
+.agents/
+skills-lock.json

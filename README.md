@@ -94,5 +94,3 @@ Open **`http://127.0.0.1:8000`** in your browser.
 - [docs/RESULTS.md](docs/RESULTS.md) — Measured gate outcomes and cross-condition metrics
 - [docs/LIMITATIONS.md](docs/LIMITATIONS.md) — Honest limitations and thermal confounding disclosure
 - [docs/DISCLOSURE.md](docs/DISCLOSURE.md) — Dataset license (CC BY 4.0) and third-party libraries
-- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — 4-minute hackathon presentation script
-- [docs/EXPLAIN_ME.md](docs/EXPLAIN_ME.md) — Module-by-module guide and 25 interview Q&As
